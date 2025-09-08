@@ -6,12 +6,8 @@ import { useRef, useState } from "react";
 export default function Home() {
   const [uploadedImage, setUploadedImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
-  const [wallpaperImage, setWallpaperImage] = useState(null);
-  const [wallpaperPreview, setWallpaperPreview] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isWallpaperUploading, setIsWallpaperUploading] = useState(false);
   const fileInputRef = useRef(null);
-  const wallpaperInputRef = useRef(null);
 
   // Optimized image processing function
   const processImage = (file, callback) => {
@@ -60,18 +56,6 @@ export default function Home() {
     }
   };
 
-  const handleWallpaperUpload = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      setIsWallpaperUploading(true);
-      processImage(file, (compressedImage) => {
-        setWallpaperImage(compressedImage);
-        setWallpaperPreview(compressedImage);
-        setIsWallpaperUploading(false);
-      });
-    }
-  };
-
   const handleDrop = (event) => {
     event.preventDefault();
     const file = event.dataTransfer.files[0];
@@ -97,16 +81,8 @@ export default function Home() {
     }
   };
 
-  const resetWallpaper = () => {
-    setWallpaperImage(null);
-    setWallpaperPreview(null);
-    if (wallpaperInputRef.current) {
-      wallpaperInputRef.current.value = "";
-    }
-  };
-
   const downloadImage = async () => {
-    if (!imagePreview && !wallpaperPreview) return;
+    if (!imagePreview) return;
 
     try {
       // Create a canvas to render the phone mockup
@@ -154,12 +130,10 @@ export default function Home() {
 
       // Create image elements
       const img = new window.Image();
-      const wallpaperImg = new window.Image();
       img.crossOrigin = "anonymous";
-      wallpaperImg.crossOrigin = "anonymous";
 
       let imagesLoaded = 0;
-      const totalImages = (imagePreview ? 1 : 0) + (wallpaperPreview ? 1 : 0);
+      const totalImages = imagePreview ? 1 : 0;
 
       const drawMockup = () => {
         // Draw background
@@ -224,45 +198,8 @@ export default function Home() {
         ctx.strokeRect(270, 18, 16, 10);
         ctx.fillRect(272, 20, 12, 6);
 
-        // Draw background (wallpaper or gradient)
-        if (wallpaperPreview && wallpaperImg.complete && !imagePreview) {
-          // Only show wallpaper if no main image is uploaded
-          ctx.save();
-          ctx.beginPath();
-          if (ctx.roundRect) {
-            ctx.roundRect(16, 16, 288, 608, 40);
-          } else {
-            ctx.rect(16, 16, 288, 608);
-          }
-          ctx.clip();
-
-          // Calculate wallpaper dimensions to fill screen
-          const wallpaperAspect = wallpaperImg.width / wallpaperImg.height;
-          const screenAspect = 288 / 608;
-
-          let wallpaperWidth, wallpaperHeight, wallpaperX, wallpaperY;
-
-          if (wallpaperAspect > screenAspect) {
-            wallpaperHeight = 608;
-            wallpaperWidth = 608 * wallpaperAspect;
-            wallpaperX = 16 - (wallpaperWidth - 288) / 2;
-            wallpaperY = 16;
-          } else {
-            wallpaperWidth = 288;
-            wallpaperHeight = 288 / wallpaperAspect;
-            wallpaperX = 16;
-            wallpaperY = 16 - (wallpaperHeight - 608) / 2;
-          }
-
-          ctx.drawImage(
-            wallpaperImg,
-            wallpaperX,
-            wallpaperY,
-            wallpaperWidth,
-            wallpaperHeight
-          );
-          ctx.restore();
-        } else if (!imagePreview) {
+        // Draw background (gradient)
+        if (!imagePreview) {
           // Draw gradient background if no main image
           ctx.save();
           ctx.beginPath();
@@ -283,7 +220,7 @@ export default function Home() {
           ctx.restore();
         }
 
-        // Draw main image (full screen, covers wallpaper if present)
+        // Draw main image (full screen)
         if (imagePreview && img.complete) {
           ctx.save();
           ctx.beginPath();
@@ -294,7 +231,7 @@ export default function Home() {
           }
           ctx.clip();
 
-          // Calculate main image dimensions (full screen like wallpaper)
+          // Calculate main image dimensions (full screen)
           const imgAspect = img.width / img.height;
           const screenAspect = 288 / 608;
 
@@ -365,12 +302,6 @@ export default function Home() {
         img.onload = onImageLoad;
         img.onerror = onImageError;
         img.src = imagePreview;
-      }
-
-      if (wallpaperPreview) {
-        wallpaperImg.onload = onImageLoad;
-        wallpaperImg.onerror = onImageError;
-        wallpaperImg.src = wallpaperPreview;
       }
 
       // If no images to load, draw immediately
@@ -536,76 +467,6 @@ export default function Home() {
                   Downloads at 1280×2560 resolution for professional quality
                 </p>
               </div>
-            </div>
-
-            {/* Wallpaper Upload Section */}
-            <div className="mt-6">
-              <h3 className="text-lg font-semibold text-gray-700 mb-4">
-                Upload Wallpaper (Optional)
-              </h3>
-              <input
-                ref={wallpaperInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleWallpaperUpload}
-                className="hidden"
-              />
-              <div
-                onClick={() => wallpaperInputRef.current?.click()}
-                className="border-2 border-dashed border-purple-300 rounded-lg p-6 text-center cursor-pointer hover:border-purple-400 transition-colors"
-              >
-                <div className="space-y-4">
-                  <div className="mx-auto w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center">
-                    <svg
-                      className="w-8 h-8 text-purple-600"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    {isWallpaperUploading ? (
-                      <>
-                        <div className="animate-spin w-8 h-8 mx-auto mb-2 border-2 border-purple-600 border-t-transparent rounded-full"></div>
-                        <p className="text-lg font-medium text-gray-700">
-                          Processing wallpaper...
-                        </p>
-                        <p className="text-sm text-gray-500">Please wait</p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-lg font-medium text-gray-700">
-                          Drop wallpaper here
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          or click to browse
-                        </p>
-                      </>
-                    )}
-                  </div>
-                  <p className="text-xs text-gray-400">
-                    This will be the phone's background
-                  </p>
-                </div>
-              </div>
-
-              {wallpaperPreview && (
-                <div className="mt-4 flex gap-2">
-                  <button
-                    onClick={resetWallpaper}
-                    className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
-                  >
-                    Remove Wallpaper
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 
@@ -820,23 +681,10 @@ export default function Home() {
 
                   {/* Image Display Area */}
                   <div className="w-full h-full relative">
-                    {/* Wallpaper Background */}
-                    {wallpaperPreview ? (
-                      <div className="absolute inset-0">
-                        <Image
-                          src={wallpaperPreview}
-                          alt="Wallpaper"
-                          fill
-                          className="object-cover rounded-[2.5rem]"
-                          style={{ objectFit: "cover" }}
-                          priority
-                        />
-                      </div>
-                    ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-purple-400 via-pink-300 to-rose-300 rounded-[2.5rem]"></div>
-                    )}
+                    {/* Background */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-purple-400 via-pink-300 to-rose-300 rounded-[2.5rem]"></div>
 
-                    {/* Main Image Overlay - Full Screen */}
+                    {/* Main Image - Full Screen */}
                     {imagePreview ? (
                       <div className="absolute inset-0">
                         <Image
